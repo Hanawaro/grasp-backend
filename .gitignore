@@ -45,3 +45,5 @@ Desktop.ini
 .DS_Store
 
 .idea/
+# Local compose secrets
+.env

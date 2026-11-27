@@ -1,0 +1,9 @@
+.git
+.gitignore
+.env
+**/bin
+**/obj
+tests
+README.md
+docker-compose.yml
+archive

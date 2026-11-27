@@ -5,6 +5,18 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Grasp.Api", "Grasp.Api\Grasp.Api.csproj", "{12A74AB5-2F91-4D20-8B44-614FE98CBFB1}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Grasp.Domain", "Grasp.Domain\Grasp.Domain.csproj", "{ABD141DE-0BA6-4152-B1BD-A1F1E76C62D4}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Grasp.Infrastructure", "Grasp.Infrastructure\Grasp.Infrastructure.csproj", "{8D451958-8FC7-4BDD-9C20-99855E10F247}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Grasp.Application", "Grasp.Application\Grasp.Application.csproj", "{220BA036-DF6E-4BA9-B6AF-9F042F465D33}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{5584B30B-9320-4943-A1F4-CD99F16F316E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Grasp.UnitTests", "tests\Grasp.UnitTests\Grasp.UnitTests.csproj", "{C18D104E-1BDC-41C1-AE2D-1D9C6637A30F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Grasp.IntegrationTests", "tests\Grasp.IntegrationTests\Grasp.IntegrationTests.csproj", "{ED717C08-4A5A-4844-9452-8E158E8574A1}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -18,5 +30,29 @@ Global
 		{12A74AB5-2F91-4D20-8B44-614FE98CBFB1}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{12A74AB5-2F91-4D20-8B44-614FE98CBFB1}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{12A74AB5-2F91-4D20-8B44-614FE98CBFB1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{ABD141DE-0BA6-4152-B1BD-A1F1E76C62D4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{ABD141DE-0BA6-4152-B1BD-A1F1E76C62D4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{ABD141DE-0BA6-4152-B1BD-A1F1E76C62D4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{ABD141DE-0BA6-4152-B1BD-A1F1E76C62D4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8D451958-8FC7-4BDD-9C20-99855E10F247}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8D451958-8FC7-4BDD-9C20-99855E10F247}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8D451958-8FC7-4BDD-9C20-99855E10F247}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8D451958-8FC7-4BDD-9C20-99855E10F247}.Release|Any CPU.Build.0 = Release|Any CPU
+		{220BA036-DF6E-4BA9-B6AF-9F042F465D33}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{220BA036-DF6E-4BA9-B6AF-9F042F465D33}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{220BA036-DF6E-4BA9-B6AF-9F042F465D33}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{220BA036-DF6E-4BA9-B6AF-9F042F465D33}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C18D104E-1BDC-41C1-AE2D-1D9C6637A30F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C18D104E-1BDC-41C1-AE2D-1D9C6637A30F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C18D104E-1BDC-41C1-AE2D-1D9C6637A30F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C18D104E-1BDC-41C1-AE2D-1D9C6637A30F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{ED717C08-4A5A-4844-9452-8E158E8574A1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{ED717C08-4A5A-4844-9452-8E158E8574A1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{ED717C08-4A5A-4844-9452-8E158E8574A1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{ED717C08-4A5A-4844-9452-8E158E8574A1}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{C18D104E-1BDC-41C1-AE2D-1D9C6637A30F} = {5584B30B-9320-4943-A1F4-CD99F16F316E}
+		{ED717C08-4A5A-4844-9452-8E158E8574A1} = {5584B30B-9320-4943-A1F4-CD99F16F316E}
 	EndGlobalSection
 EndGlobal

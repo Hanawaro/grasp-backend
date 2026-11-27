@@ -1,0 +1,55 @@
+name: grasp-backend
+
+x-app-environment: &app-environment
+  Jwt__SigningKey: "${JWT_SIGNING_KEY}"
+  Jwt__Issuer: "${JWT_ISSUER:-grasp}"
+  Jwt__Audience: "${JWT_AUDIENCE:-grasp-clients}"
+  Migrations__Schema: "auth"
+  Auth__RequireConfirmedEmailForLogin: "${REQUIRE_CONFIRMED_EMAIL:-true}"
+  RateLimiting__Enabled: "${RATE_LIMITING_ENABLED:-true}"
+  Http__TrustForwardedHeaders: "${TRUST_FORWARDED_HEADERS:-false}"
+
+x-app-env-files: &app-env-files
+  - ../infra/postgres/.env
+  - .env
+
+services:
+  migrator:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: grasp-api:local
+    container_name: grasp-migrator
+    command: ["--migrate"]
+    env_file: *app-env-files
+    environment:
+      <<: *app-environment
+      Swagger__Enabled: "false"
+    networks:
+      - grasp-net
+    restart: on-failure:5
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: grasp-api:local
+    container_name: grasp-api
+    restart: unless-stopped
+    env_file: *app-env-files
+    environment:
+      <<: *app-environment
+      ASPNETCORE_URLS: "http://+:8080"
+    ports:
+      - "${API_PORT:-8080}:8080"
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+    networks:
+      - grasp-net
+    stop_grace_period: 30s
+
+networks:
+  grasp-net:
+    external: true
+    name: grasp-net
