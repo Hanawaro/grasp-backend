@@ -8,7 +8,7 @@ internal sealed class SecurityStampValidator : ISecurityStampValidator
 {
     private const string Sql = """
         SELECT 1
-        FROM users
+        FROM auth.users
         WHERE id = @userId
           AND security_stamp = @securityStamp
           AND status = 'active'
