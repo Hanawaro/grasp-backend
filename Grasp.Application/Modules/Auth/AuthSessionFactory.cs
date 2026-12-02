@@ -13,7 +13,8 @@ public sealed record AuthSession(AuthResponse Response, RefreshToken RefreshToke
 
 public interface IAuthSessionFactory
 {
-    Task<AuthSession> CreateAsync(User user, CancellationToken cancellationToken);
+    /// <summary>Без sessionId создаётся новая сессия (вход), с ним — ротация в рамках неё.</summary>
+    Task<AuthSession> CreateAsync(User user, Guid? sessionId, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -47,19 +48,21 @@ internal sealed class AuthSessionFactory : IAuthSessionFactory
         _jwtOptions = jwtOptions;
     }
 
-    public async Task<AuthSession> CreateAsync(User user, CancellationToken cancellationToken)
+    public async Task<AuthSession> CreateAsync(User user, Guid? sessionId, CancellationToken cancellationToken)
     {
         var now = _clock.UtcNow;
         var roles = await _users.GetRolesAsync(user.Id, cancellationToken);
         var permissions = await _users.GetPermissionsAsync(user.Id, cancellationToken);
 
-        var accessToken = _accessTokenGenerator.Create(user, roles, permissions, now);
+        var session = sessionId ?? Guid.NewGuid();
+        var accessToken = _accessTokenGenerator.Create(user, roles, permissions, session, now);
         var generated = _refreshTokenGenerator.Generate();
 
         var refreshToken = new RefreshToken
         {
             Id = Guid.NewGuid(),
             UserId = user.Id,
+            SessionId = session,
             TokenHash = generated.Hash,
             CreatedAt = now,
             ExpiresAt = now.Add(_jwtOptions.Value.RefreshTokenLifetime),

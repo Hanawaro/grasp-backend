@@ -16,7 +16,8 @@ public enum AuditEventType
     PasswordResetRequested = 11,
     PasswordResetCompleted = 12,
     RoleAssigned = 13,
-    UserStatusChanged = 14
+    UserStatusChanged = 14,
+    SessionRevoked = 15
 }
 
 public sealed class AuditLog

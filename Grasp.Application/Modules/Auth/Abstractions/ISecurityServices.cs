@@ -23,6 +23,7 @@ public interface IAccessTokenGenerator
         User user,
         IReadOnlyCollection<string> roles,
         IReadOnlyCollection<string> permissions,
+        Guid sessionId,
         DateTimeOffset now);
 }
 
@@ -44,6 +45,15 @@ public interface ISecurityStampValidator
     Task<bool> IsValidAsync(Guid userId, Guid securityStamp, CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// Проверка, что сессия (sid из access-токена) ещё не отозвана.
+/// Без неё выход на другом устройстве не действовал бы до истечения токена.
+/// </summary>
+public interface ISessionValidator
+{
+    Task<bool> IsActiveAsync(Guid userId, Guid sessionId, CancellationToken cancellationToken);
+}
+
 public interface IEmailSender
 {
     Task SendEmailConfirmationAsync(string email, string token, CancellationToken cancellationToken);
@@ -58,5 +68,6 @@ public static class TokenRevocationReasons
     public const string ReuseDetected = "reuse_detected";
     public const string PasswordChanged = "password_changed";
     public const string AdminRevoked = "admin_revoked";
+    public const string SessionRevoked = "session_revoked";
     public const string AccountSuspended = "account_suspended";
 }

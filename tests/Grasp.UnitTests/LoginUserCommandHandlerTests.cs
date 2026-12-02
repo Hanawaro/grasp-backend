@@ -1,6 +1,7 @@
 using Grasp.Application.Modules.Auth;
 using Grasp.Application.Modules.Auth.Commands;
 using Grasp.Application.Common.Abstractions.Persistence;
+using Grasp.Application.Common.Abstractions.Realtime;
 using Grasp.Application.Modules.Auth.Abstractions;
 using Grasp.Application.Modules.Auditing;
 using Grasp.Application.Modules.Auth.Options;
@@ -22,6 +23,7 @@ public sealed class LoginUserCommandHandlerTests
     private readonly Mock<IPasswordHasher> _hasher = new();
     private readonly Mock<IAuthSessionFactory> _sessions = new();
     private readonly Mock<IAuditWriter> _audit = new();
+    private readonly Mock<ISessionsNotifier> _sessionsNotifier = new();
     private readonly TestClock _clock = new();
     private readonly AuthSecurityOptions _options = new()
     {
@@ -36,7 +38,7 @@ public sealed class LoginUserCommandHandlerTests
     }
 
     private LoginUserCommandHandler CreateHandler() =>
-        new(_users.Object, _hasher.Object, _sessions.Object, _audit.Object, _clock, Options.Create(_options));
+        new(_users.Object, _hasher.Object, _sessions.Object, _audit.Object, _sessionsNotifier.Object, _clock, Options.Create(_options));
 
     [Fact]
     public async Task Unknown_email_returns_invalid_credentials_without_revealing_account_existence()
@@ -51,7 +53,7 @@ public sealed class LoginUserCommandHandlerTests
         result.Error.Should().Be(AuthErrors.InvalidCredentials);
         _hasher.Verify(hasher => hasher.Verify(Password, "dummy-hash"), Times.Once);
         _sessions.Verify(
-            factory => factory.CreateAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()),
+            factory => factory.CreateAsync(It.IsAny<User>(), null, It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -138,7 +140,7 @@ public sealed class LoginUserCommandHandlerTests
 
         result.Error.Should().Be(AuthErrors.EmailNotConfirmed);
         _sessions.Verify(
-            factory => factory.CreateAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()),
+            factory => factory.CreateAsync(It.IsAny<User>(), null, It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -154,7 +156,7 @@ public sealed class LoginUserCommandHandlerTests
             .ReturnsAsync(user);
         _hasher.Setup(hasher => hasher.Verify(Password, user.PasswordHash)).Returns(true);
         _sessions
-            .Setup(factory => factory.CreateAsync(user, It.IsAny<CancellationToken>()))
+            .Setup(factory => factory.CreateAsync(user, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AuthSession(response, refreshToken));
 
         var result = await CreateHandler().Handle(new LoginUserCommand(user.Email, Password), CancellationToken.None);
@@ -187,7 +189,7 @@ public sealed class LoginUserCommandHandlerTests
             .ReturnsAsync(user);
         _hasher.Setup(hasher => hasher.Verify(Password, user.PasswordHash)).Returns(true);
         _sessions
-            .Setup(factory => factory.CreateAsync(user, It.IsAny<CancellationToken>()))
+            .Setup(factory => factory.CreateAsync(user, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AuthSession(response, TokenFactory.Refresh(user.Id, _clock.UtcNow)));
 
         var result = await CreateHandler().Handle(new LoginUserCommand(user.Email, Password), CancellationToken.None);

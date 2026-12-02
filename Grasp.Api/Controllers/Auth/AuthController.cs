@@ -2,6 +2,7 @@ using Grasp.Api.Common;
 using Grasp.Api.Contracts;
 using Grasp.Application.Modules.Auth.Commands;
 using Grasp.Application.Modules.Auth.Dtos;
+using Grasp.Application.Modules.Auth.Queries;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -79,6 +80,36 @@ public sealed class AuthController : ControllerBase
     public async Task<IActionResult> LogoutAll(CancellationToken cancellationToken)
     {
         var result = await _sender.Send(new LogoutAllSessionsCommand(), cancellationToken);
+        return result.ToActionResult(this);
+    }
+
+    [HttpGet("sessions")]
+    [Authorize]
+    [ProducesResponseType(typeof(IReadOnlyList<SessionDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Sessions(CancellationToken cancellationToken)
+    {
+        var result = await _sender.Send(new GetActiveSessionsQuery(), cancellationToken);
+        return result.ToActionResult(this);
+    }
+
+    [HttpDelete("sessions/{sessionId:guid}")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RevokeSession(Guid sessionId, CancellationToken cancellationToken)
+    {
+        var result = await _sender.Send(new RevokeSessionCommand(sessionId), cancellationToken);
+        return result.ToActionResult(this);
+    }
+
+    [HttpPost("sessions/revoke-others")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> RevokeOtherSessions(CancellationToken cancellationToken)
+    {
+        var result = await _sender.Send(new RevokeOtherSessionsCommand(), cancellationToken);
         return result.ToActionResult(this);
     }
 

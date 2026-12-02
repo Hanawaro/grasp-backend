@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Grasp.Application.Common.Abstractions;
+using Grasp.Infrastructure.Modules.Auth.Security;
 using System.IdentityModel.Tokens.Jwt;
 
 namespace Grasp.Api.Common;
@@ -19,6 +20,15 @@ internal sealed class HttpCurrentUser : ICurrentUser
         {
             var value = _httpContextAccessor.HttpContext?.User.FindFirstValue(JwtRegisteredClaimNames.Sub);
             return Guid.TryParse(value, out var userId) ? userId : null;
+        }
+    }
+
+    public Guid? SessionId
+    {
+        get
+        {
+            var value = _httpContextAccessor.HttpContext?.User.FindFirstValue(JwtClaims.Session);
+            return Guid.TryParse(value, out var sessionId) ? sessionId : null;
         }
     }
 

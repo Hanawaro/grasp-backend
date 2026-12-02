@@ -23,6 +23,7 @@ internal sealed class JwtAccessTokenGenerator : IAccessTokenGenerator
         User user,
         IReadOnlyCollection<string> roles,
         IReadOnlyCollection<string> permissions,
+        Guid sessionId,
         DateTimeOffset now)
     {
         var options = _options.Value;
@@ -36,6 +37,7 @@ internal sealed class JwtAccessTokenGenerator : IAccessTokenGenerator
             new(JwtRegisteredClaimNames.Email, user.Email),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N")),
             new(JwtRegisteredClaimNames.Iat, now.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture), ClaimValueTypes.Integer64),
+            new(JwtClaims.Session, sessionId.ToString()),
             new(JwtClaims.SecurityStamp, user.SecurityStamp.ToString())
         };
 
@@ -58,5 +60,6 @@ public static class JwtClaims
 {
     public const string Role = "role";
     public const string Permission = "permission";
+    public const string Session = "sid";
     public const string SecurityStamp = "stamp";
 }

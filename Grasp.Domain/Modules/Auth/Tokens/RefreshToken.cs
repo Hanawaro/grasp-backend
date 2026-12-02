@@ -4,6 +4,8 @@ public sealed class RefreshToken
 {
     public Guid Id { get; init; }
     public Guid UserId { get; init; }
+    /** Одна сессия (устройство/браузер) — одна цепочка ротаций */
+    public Guid SessionId { get; init; }
     public string TokenHash { get; init; } = string.Empty;
     public DateTimeOffset CreatedAt { get; init; }
     public DateTimeOffset ExpiresAt { get; init; }

@@ -61,12 +61,12 @@ public sealed class RefreshSessionCommandHandlerTests
         _tokens.Verify(repo => repo.RevokeAsync(
             It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<Guid?>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()), Times.Never);
         _sessions.Verify(
-            factory => factory.CreateAsync(It.IsAny<Grasp.Domain.Modules.Auth.Users.User>(), It.IsAny<CancellationToken>()),
+            factory => factory.CreateAsync(It.IsAny<Grasp.Domain.Modules.Auth.Users.User>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
     [Fact]
-    public async Task Reused_revoked_token_revokes_every_session()
+    public async Task Reused_revoked_token_revokes_only_its_session()
     {
         var user = TestUsers.Create();
         var token = TokenFactory.Refresh(user.Id, _clock.UtcNow.AddMinutes(-10), revokedAt: _clock.UtcNow.AddMinutes(-5));
@@ -75,11 +75,17 @@ public sealed class RefreshSessionCommandHandlerTests
         var result = await CreateHandler().Handle(new RefreshSessionCommand(RawToken), CancellationToken.None);
 
         result.Error.Code.Should().Be("auth.refresh_reuse_detected");
-        _tokens.Verify(repo => repo.RevokeAllForUserAsync(
+        _tokens.Verify(repo => repo.RevokeSessionAsync(
             user.Id,
+            token.SessionId,
             TokenRevocationReasons.ReuseDetected,
             _clock.UtcNow,
             It.IsAny<CancellationToken>()), Times.Once);
+        _tokens.Verify(repo => repo.RevokeAllForUserAsync(
+            It.IsAny<Guid>(),
+            It.IsAny<string>(),
+            It.IsAny<DateTimeOffset>(),
+            It.IsAny<CancellationToken>()), Times.Never);
         _audit.Verify(writer => writer.WriteAsync(
             user.Id,
             AuditEventType.RefreshTokenReuseDetected,
@@ -87,7 +93,7 @@ public sealed class RefreshSessionCommandHandlerTests
             It.IsAny<object?>(),
             It.IsAny<CancellationToken>()), Times.Once);
         _sessions.Verify(
-            factory => factory.CreateAsync(It.IsAny<Grasp.Domain.Modules.Auth.Users.User>(), It.IsAny<CancellationToken>()),
+            factory => factory.CreateAsync(It.IsAny<Grasp.Domain.Modules.Auth.Users.User>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -104,7 +110,7 @@ public sealed class RefreshSessionCommandHandlerTests
             .Setup(repo => repo.FindByIdAsync(user.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(user);
         _sessions
-            .Setup(factory => factory.CreateAsync(user, It.IsAny<CancellationToken>()))
+            .Setup(factory => factory.CreateAsync(user, It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AuthSession(response, newRefresh));
 
         var result = await CreateHandler().Handle(new RefreshSessionCommand(RawToken), CancellationToken.None);

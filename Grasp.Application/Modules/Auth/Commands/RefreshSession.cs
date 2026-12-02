@@ -65,12 +65,24 @@ public sealed class RefreshSessionCommandHandler : IRequestHandler<RefreshSessio
 
         if (token.IsReused)
         {
-            await _refreshTokens.RevokeAllForUserAsync(token.UserId, TokenRevocationReasons.ReuseDetected, now, cancellationToken);
+            /*
+             * Повтор уже ротированного токена закрывает только его сессию.
+             * Раньше здесь отзывались ВСЕ сессии пользователя, и одна вкладка
+             * со старым токеном (или гонка refresh на устройстве) выкидывала
+             * из аккаунта телефон, планшет и компьютер одновременно.
+             */
+            await _refreshTokens.RevokeSessionAsync(
+                token.UserId,
+                token.SessionId,
+                TokenRevocationReasons.ReuseDetected,
+                now,
+                cancellationToken);
+
             await _auditWriter.WriteAsync(
                 token.UserId,
                 AuditEventType.RefreshTokenReuseDetected,
                 false,
-                new { refreshTokenId = token.Id },
+                new { refreshTokenId = token.Id, sessionId = token.SessionId },
                 cancellationToken);
 
             return Result<AuthResponse>.Failure(AuthErrors.RefreshTokenReuse);
@@ -87,7 +99,7 @@ public sealed class RefreshSessionCommandHandler : IRequestHandler<RefreshSessio
             return Result<AuthResponse>.Failure(AuthErrors.InvalidRefreshToken);
         }
 
-        var session = await _sessionFactory.CreateAsync(user, cancellationToken);
+        var session = await _sessionFactory.CreateAsync(user, token.SessionId, cancellationToken);
 
         await _refreshTokens.RevokeAsync(
             token.Id,

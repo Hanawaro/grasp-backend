@@ -1,6 +1,7 @@
 using Grasp.Application.Common;
 using Grasp.Application.Common.Abstractions;
 using Grasp.Application.Common.Abstractions.Persistence;
+using Grasp.Application.Common.Abstractions.Realtime;
 using Grasp.Application.Modules.Auth.Abstractions;
 using Grasp.Application.Modules.Auditing;
 using Grasp.Application.Modules.Auth.Security;
@@ -26,17 +27,20 @@ public sealed class LogoutUserCommandHandler : IRequestHandler<LogoutUserCommand
     private readonly IRefreshTokenRepository _refreshTokens;
     private readonly IRefreshTokenGenerator _refreshTokenGenerator;
     private readonly IAuditWriter _auditWriter;
+    private readonly ISessionsNotifier _sessionsNotifier;
     private readonly IClock _clock;
 
     public LogoutUserCommandHandler(
         IRefreshTokenRepository refreshTokens,
         IRefreshTokenGenerator refreshTokenGenerator,
         IAuditWriter auditWriter,
+        ISessionsNotifier sessionsNotifier,
         IClock clock)
     {
         _refreshTokens = refreshTokens;
         _refreshTokenGenerator = refreshTokenGenerator;
         _auditWriter = auditWriter;
+        _sessionsNotifier = sessionsNotifier;
         _clock = clock;
     }
 
@@ -54,6 +58,7 @@ public sealed class LogoutUserCommandHandler : IRequestHandler<LogoutUserCommand
 
         await _refreshTokens.RevokeAsync(token.Id, TokenRevocationReasons.Logout, null, now, cancellationToken);
         await _auditWriter.WriteAsync(token.UserId, AuditEventType.LoggedOut, true, cancellationToken: cancellationToken);
+        await _sessionsNotifier.SessionsChangedAsync(token.UserId, cancellationToken);
 
         return Result.Success();
     }
@@ -67,17 +72,20 @@ public sealed class LogoutAllSessionsCommandHandler : IRequestHandler<LogoutAllS
     private readonly IAuditWriter _auditWriter;
     private readonly IClock _clock;
     private readonly ICurrentUser _currentUser;
+    private readonly ISessionsNotifier _sessionsNotifier;
 
     public LogoutAllSessionsCommandHandler(
         IRefreshTokenRepository refreshTokens,
         IAuditWriter auditWriter,
         IClock clock,
-        ICurrentUser currentUser)
+        ICurrentUser currentUser,
+        ISessionsNotifier sessionsNotifier)
     {
         _refreshTokens = refreshTokens;
         _auditWriter = auditWriter;
         _clock = clock;
         _currentUser = currentUser;
+        _sessionsNotifier = sessionsNotifier;
     }
 
     public async Task<Result> Handle(LogoutAllSessionsCommand request, CancellationToken cancellationToken)
@@ -90,6 +98,7 @@ public sealed class LogoutAllSessionsCommandHandler : IRequestHandler<LogoutAllS
         var now = _clock.UtcNow;
         var revoked = await _refreshTokens.RevokeAllForUserAsync(userId, TokenRevocationReasons.Logout, now, cancellationToken);
         await _auditWriter.WriteAsync(userId, AuditEventType.AllSessionsRevoked, true, new { revoked }, cancellationToken);
+        await _sessionsNotifier.SessionsChangedAsync(userId, cancellationToken);
 
         return Result.Success();
     }

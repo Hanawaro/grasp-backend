@@ -2,6 +2,15 @@ using Grasp.Domain.Modules.Auth.Tokens;
 
 namespace Grasp.Application.Common.Abstractions.Persistence;
 
+/// <summary>Активная сессия пользователя, собранная из цепочки refresh-токенов.</summary>
+public sealed record ActiveSession(
+    Guid SessionId,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset LastActiveAt,
+    DateTimeOffset ExpiresAt,
+    string? IpAddress,
+    string? UserAgent);
+
 public interface IRefreshTokenRepository
 {
     Task InsertAsync(RefreshToken token, CancellationToken cancellationToken);
@@ -17,6 +26,32 @@ public interface IRefreshTokenRepository
         CancellationToken cancellationToken);
 
     Task<int> RevokeAllForUserAsync(Guid userId, string reason, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>Сессии пользователя, у которых есть хотя бы один живой токен.</summary>
+    Task<IReadOnlyList<ActiveSession>> GetActiveSessionsAsync(
+        Guid userId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken);
+
+    Task<bool> RevokeSessionAsync(
+        Guid userId,
+        Guid sessionId,
+        string reason,
+        DateTimeOffset now,
+        CancellationToken cancellationToken);
+
+    Task<int> RevokeAllExceptAsync(
+        Guid userId,
+        Guid? keepSessionId,
+        string reason,
+        DateTimeOffset now,
+        CancellationToken cancellationToken);
+
+    Task<bool> IsSessionActiveAsync(
+        Guid userId,
+        Guid sessionId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken);
 }
 
 public interface IUserTokenRepository

@@ -29,7 +29,7 @@ public static class AuthErrors
         new("auth.refresh_token_expired", "Срок действия сессии истёк, войдите заново.", ErrorType.Unauthorized);
 
     public static readonly Error RefreshTokenReuse =
-        new("auth.refresh_reuse_detected", "Обнаружено повторное использование токена. Все сессии отозваны.", ErrorType.Unauthorized);
+        new("auth.refresh_reuse_detected", "Обнаружено повторное использование токена. Сессия закрыта.", ErrorType.Unauthorized);
 
     public static readonly Error NotAuthenticated =
         new("auth.not_authenticated", "Требуется аутентификация.", ErrorType.Unauthorized);

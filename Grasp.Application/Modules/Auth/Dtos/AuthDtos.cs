@@ -10,3 +10,13 @@ public sealed class AuthResponse
 }
 
 public sealed record RegisterUserResponse(Guid UserId, bool EmailConfirmationRequired);
+
+/// <summary>Открытая сессия пользователя (одно устройство/браузер).</summary>
+public sealed record SessionDto(
+    Guid Id,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset LastActiveAt,
+    DateTimeOffset ExpiresAt,
+    string? IpAddress,
+    string? UserAgent,
+    bool IsCurrent);

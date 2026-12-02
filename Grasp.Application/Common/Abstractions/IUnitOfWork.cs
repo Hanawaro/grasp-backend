@@ -20,6 +20,9 @@ public interface ICurrentUser
 {
     Guid? UserId { get; }
 
+    /// <summary>Идентификатор текущей сессии (sid из access-токена).</summary>
+    Guid? SessionId { get; }
+
     bool IsAuthenticated { get; }
 }
 

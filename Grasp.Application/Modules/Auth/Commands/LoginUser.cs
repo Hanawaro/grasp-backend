@@ -1,6 +1,7 @@
 using Grasp.Application.Common;
 using Grasp.Application.Common.Abstractions;
 using Grasp.Application.Common.Abstractions.Persistence;
+using Grasp.Application.Common.Abstractions.Realtime;
 using Grasp.Application.Modules.Auth.Abstractions;
 using Grasp.Application.Modules.Auditing;
 using Grasp.Application.Modules.Auth.Options;
@@ -31,6 +32,7 @@ public sealed class LoginUserCommandHandler : IRequestHandler<LoginUserCommand, 
     private readonly IPasswordHasher _passwordHasher;
     private readonly IAuthSessionFactory _sessionFactory;
     private readonly IAuditWriter _auditWriter;
+    private readonly ISessionsNotifier _sessionsNotifier;
     private readonly IClock _clock;
     private readonly IOptions<AuthSecurityOptions> _securityOptions;
 
@@ -39,6 +41,7 @@ public sealed class LoginUserCommandHandler : IRequestHandler<LoginUserCommand, 
         IPasswordHasher passwordHasher,
         IAuthSessionFactory sessionFactory,
         IAuditWriter auditWriter,
+        ISessionsNotifier sessionsNotifier,
         IClock clock,
         IOptions<AuthSecurityOptions> securityOptions)
     {
@@ -46,6 +49,7 @@ public sealed class LoginUserCommandHandler : IRequestHandler<LoginUserCommand, 
         _passwordHasher = passwordHasher;
         _sessionFactory = sessionFactory;
         _auditWriter = auditWriter;
+        _sessionsNotifier = sessionsNotifier;
         _clock = clock;
         _securityOptions = securityOptions;
     }
@@ -103,7 +107,10 @@ public sealed class LoginUserCommandHandler : IRequestHandler<LoginUserCommand, 
         }
 
         await _users.RecordSuccessfulLoginAsync(user.Id, now, cancellationToken);
-        var session = await _sessionFactory.CreateAsync(user, cancellationToken);
+        var session = await _sessionFactory.CreateAsync(user, null, cancellationToken);
+
+        /* Другие устройства пользователя обновят список открытых сессий */
+        await _sessionsNotifier.SessionsChangedAsync(user.Id, cancellationToken);
 
         await _auditWriter.WriteAsync(user.Id, AuditEventType.LoginSucceeded, true, cancellationToken: cancellationToken);
 

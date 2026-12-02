@@ -74,6 +74,7 @@ public static class DependencyInjection
         services.AddSignalR();
         services.AddSingleton<IUserIdProvider, SubUserIdProvider>();
         services.AddScoped<IAppsOrderNotifier, AppsOrderNotifier>();
+        services.AddScoped<ISessionsNotifier, SessionsNotifier>();
 
         AddSwagger(services);
         AddRateLimiting(services, configuration);
@@ -136,8 +137,11 @@ public static class DependencyInjection
                     {
                         var subject = context.Principal?.FindFirst(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Sub)?.Value;
                         var stamp = context.Principal?.FindFirst(JwtClaims.SecurityStamp)?.Value;
+                        var session = context.Principal?.FindFirst(JwtClaims.Session)?.Value;
 
-                        if (!Guid.TryParse(subject, out var userId) || !Guid.TryParse(stamp, out var securityStamp))
+                        if (!Guid.TryParse(subject, out var userId) ||
+                            !Guid.TryParse(stamp, out var securityStamp) ||
+                            !Guid.TryParse(session, out var sessionId))
                         {
                             context.Fail("invalid_token_claims");
                             return;
@@ -149,6 +153,19 @@ public static class DependencyInjection
                         if (!isValid)
                         {
                             context.Fail("security_stamp_mismatch");
+                            return;
+                        }
+
+                        /* Сессию могли закрыть на другом устройстве — токен сразу мёртв */
+                        var sessionValidator = context.HttpContext.RequestServices.GetRequiredService<ISessionValidator>();
+                        var sessionActive = await sessionValidator.IsActiveAsync(
+                            userId,
+                            sessionId,
+                            context.HttpContext.RequestAborted);
+
+                        if (!sessionActive)
+                        {
+                            context.Fail("session_revoked");
                         }
                     },
                     OnChallenge = async context =>

@@ -53,6 +53,7 @@ public static class DependencyInjection
         services.AddSingleton<IAccessTokenGenerator, JwtAccessTokenGenerator>();
         services.AddSingleton<IRefreshTokenGenerator, RefreshTokenGenerator>();
         services.AddSingleton<ISecurityStampValidator, SecurityStampValidator>();
+        services.AddScoped<ISessionValidator, SessionValidator>();
         services.AddSingleton<IEmailSender, NoOpEmailSender>();
 
         return services;
