@@ -5,14 +5,17 @@ using Grasp.Api.Common;
 using Grasp.Api.HealthChecks;
 using Grasp.Api.Options;
 using Grasp.Api.OpenApi;
+using Grasp.Api.Realtime;
 using Grasp.Api.Security;
 using Grasp.Application.Common.Abstractions;
+using Grasp.Application.Common.Abstractions.Realtime;
 using Grasp.Application.Modules.Auth.Abstractions;
 using Grasp.Application.Modules.Auth.Options;
 using Grasp.Infrastructure.Modules.Auth.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
@@ -46,6 +49,11 @@ public static class DependencyInjection
                 {
                     policy.SetIsOriginAllowed(_ => false);
                 }
+                else if (allowedOrigins.Contains("*"))
+                {
+                    /* Только для dev: фронт на :5173 и телефон в LAN ходят в API напрямую */
+                    policy.AllowAnyOrigin();
+                }
                 else
                 {
                     policy.WithOrigins(allowedOrigins);
@@ -61,6 +69,11 @@ public static class DependencyInjection
         services.AddAuthorization();
         services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
         services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
+
+        /* Realtime: изменения настроек разлетаются по всем сессиям пользователя */
+        services.AddSignalR();
+        services.AddSingleton<IUserIdProvider, SubUserIdProvider>();
+        services.AddScoped<IAppsOrderNotifier, AppsOrderNotifier>();
 
         AddSwagger(services);
         AddRateLimiting(services, configuration);
@@ -102,6 +115,23 @@ public static class DependencyInjection
 
                 options.Events = new JwtBearerEvents
                 {
+                    /*
+                     * Браузерный WebSocket не может передать заголовок
+                     * Authorization, поэтому SignalR несёт access-токен
+                     * в query string (стандартный приём для хабов).
+                     */
+                    OnMessageReceived = context =>
+                    {
+                        var accessToken = context.Request.Query["access_token"];
+
+                        if (!string.IsNullOrEmpty(accessToken) &&
+                            context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
+                        {
+                            context.Token = accessToken;
+                        }
+
+                        return Task.CompletedTask;
+                    },
                     OnTokenValidated = async context =>
                     {
                         var subject = context.Principal?.FindFirst(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Sub)?.Value;

@@ -10,6 +10,7 @@ using Grasp.Infrastructure.Common.Migrations;
 using Grasp.Infrastructure.Common.Persistence;
 using Grasp.Infrastructure.Common.Time;
 using Grasp.Infrastructure.Modules.Roles.Persistence;
+using Grasp.Infrastructure.Modules.Preferences.Persistence;
 using Grasp.Infrastructure.Modules.Users.Persistence;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -42,6 +43,7 @@ public static class DependencyInjection
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IUserTokenRepository, UserTokenRepository>();
         services.AddScoped<IAuditLogRepository, AuditLogRepository>();
+        services.AddScoped<IUserPreferencesRepository, UserPreferencesRepository>();
 
         services.AddOptions<MigrationOptions>().Bind(configuration.GetSection(MigrationOptions.SectionName));
         services.AddSingleton<IDatabaseMigrator, DatabaseMigrator>();

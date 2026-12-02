@@ -122,6 +122,8 @@ public static class ApiPipeline
 
         app.MapControllers();
 
+        app.MapHub<Grasp.Api.Realtime.SyncHub>("/hubs/sync");
+
         app.MapHealthChecks("/health/live", new HealthCheckOptions
         {
             Predicate = _ => false
